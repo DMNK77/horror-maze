@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kapcsoló előnézet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400..800&display=swap" rel="stylesheet">
+<style>
+  :root{--fg:#1d1d1f;--mut:#6e6e73;--card:#f5f5f7;--line:#e8e8ed}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--fg);font-family:"Mona Sans",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  .label{background:#1d1d1f;color:#fff;font:600 13px/1 -apple-system,Arial,sans-serif;padding:12px 16px;letter-spacing:.02em}
+  .label span{opacity:.6;font-weight:400}
+
+  /* ---------- JELENLEG: mela Linsen-Vergleich ---------- */
+  .mvt{background:#F5F5F7;padding:96px 20px;text-align:center}
+  .mvt__wrap{max-width:720px;margin:0 auto}
+  .mvt h2{font-size:56px;font-weight:700;line-height:1.07;letter-spacing:-.03em;margin:0}
+  .mvt__scene{position:relative;margin:48px auto 0;max-width:560px;aspect-ratio:16/10;border-radius:22px;overflow:hidden;background:#0f1d45}
+  .mvt__ui{position:absolute;inset:0;padding:8%;display:grid;grid-template-rows:auto 1fr auto;gap:7%;text-align:left;transition:filter .6s}
+  .mvt__ui i{display:inline-block;width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.35);margin-right:6px}
+  .mvt__cards{display:grid;grid-template-columns:1.3fr 1fr;gap:7%}
+  .mvt__a{border-radius:12px;background:linear-gradient(135deg,#3b82f6,#22d3ee 55%,#a78bfa)}
+  .mvt__b{display:grid;grid-template-rows:1fr 1fr;gap:10%}.mvt__b span{border-radius:10px}
+  .mvt__ln span{display:block;height:7px;border-radius:4px;background:rgba(255,255,255,.85);margin-bottom:7px}
+  .mvt__tint{position:absolute;inset:0;mix-blend-mode:multiply;transition:background-color .6s}
+  .mvt__scene[data-l=day] .mvt__tint{background:#ffd23a}
+  .mvt__scene[data-l=night] .mvt__tint{background:#ff1e00}
+  .mvt__seg{position:relative;display:inline-grid;grid-template-columns:repeat(3,1fr);margin-top:28px;padding:3px;background:#e8e8ed;border-radius:999px;width:300px;max-width:100%}
+  .mvt__thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);background:#fff;border-radius:999px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 3px 8px rgba(0,0,0,.1);transform:translateX(calc(100% * var(--i,0)));transition:transform .45s cubic-bezier(.32,.72,0,1)}
+  .mvt__seg button{all:unset;position:relative;z-index:1;cursor:pointer;font-size:15px;font-weight:500;color:#86868b;padding:9px 0;border-radius:999px}
+  .mvt__seg button[aria-pressed=true]{color:var(--fg)}
+  .mvt__cap{font-size:17px;line-height:1.45;font-weight:500;color:#86868b;margin:14px auto 0;max-width:32ch;min-height:2.9em}
+
+  /* ---------- ÚJ: Wissenschaft-stílus ---------- */
+  .new{background:#fff;padding:96px 20px;text-align:center}
+  .new__w{max-width:980px;margin:0 auto}
+  .new h2{font-size:clamp(34px,6vw,56px);font-weight:700;line-height:1.07;letter-spacing:-.03em;margin:0}
+  .new__p{margin:22px auto 0;max-width:30ch;font-size:clamp(18px,2vw,22px);line-height:1.4;color:var(--mut);font-weight:450}
+  .spec{margin:48px auto 0;max-width:820px;padding:clamp(22px,4vw,44px);border-radius:32px;background:var(--card)}
+  .seg{display:inline-flex;padding:4px;border-radius:999px;background:rgba(0,0,0,.07)}
+  .seg button{border:0;background:none;padding:11px clamp(16px,3vw,26px);border-radius:999px;font:inherit;font-size:16px;font-weight:600;color:var(--mut);cursor:pointer;transition:all .3s}
+  .seg button.on{background:#fff;color:#1d1d1f;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+  .pct{margin-top:26px;font-size:clamp(64px,12vw,120px);font-weight:700;letter-spacing:-.06em;line-height:1;font-variant-numeric:tabular-nums}
+  .pctl{margin-top:6px;font-size:15px;color:var(--mut)}
+  .bar{position:relative;margin-top:30px;height:clamp(54px,9vw,80px);border-radius:16px;overflow:hidden;
+    background:linear-gradient(90deg,#6a00a8,#3b2bff 15%,#0073ff 28%,#00c3d9 38%,#2ed15b 47%,#d7e51f 60%,#ffb000 66%,#ff5a00 76%,#c80000)}
+  .cover{position:absolute;left:0;top:0;bottom:0;width:0;background:#1d1d1f;opacity:.9;transition:width .8s cubic-bezier(.3,.7,.2,1)}
+  .barl{display:flex;justify-content:space-between;margin-top:10px;font-size:14px;font-weight:600;color:var(--mut)}
+  .cap{margin:22px auto 0;max-width:34ch;font-size:16px;line-height:1.45;color:var(--mut);min-height:2.9em}
+  .src{display:block;margin-top:14px;font-size:12px;color:var(--mut);opacity:.8}
+
+  @media (max-width:749px){
+    .mvt,.new{padding:48px 16px 64px}
+    .mvt h2{font-size:34px}
+    .mvt__scene{margin-top:36px}
+    .mvt__seg{width:100%;margin-top:24px}
+    .seg{display:flex;width:100%}
+    .seg button{flex:1;padding:11px 0;font-size:15px}
+  }
+</style>
+</head>
+<body>
+
+<div class="label">JELENLEG — főoldal <span>· „mela Linsen-Vergleich” (színezett jelenet)</span></div>
+<section class="mvt" id="old">
+  <div class="mvt__wrap">
+    <h2>Fokus am Tag.<br>Ruhe am Abend.</h2>
+    <div class="mvt__scene" data-l="none">
+      <div class="mvt__ui">
+        <div><i></i><i></i><i></i></div>
+        <div class="mvt__cards"><div class="mvt__a"></div><div class="mvt__b"><span style="background:#34d399"></span><span style="background:#f472b6"></span></div></div>
+        <div class="mvt__ln"><span></span><span style="width:70%;opacity:.6"></span></div>
+      </div>
+      <div class="mvt__tint"></div>
+    </div>
+    <div class="mvt__seg" style="--i:0">
+      <span class="mvt__thumb"></span>
+      <button data-l="none" data-i="0" aria-pressed="true" data-cap="Volles blaues Licht.">Ohne</button>
+      <button data-l="day" data-i="1" aria-pressed="false" data-cap="Das Bild wird wärmer und weicher. Angenehm für lange Tage am Bildschirm.">DAY</button>
+      <button data-l="night" data-i="2" aria-pressed="false" data-cap="Das Licht wird rot und ruhig. Dein Körper bekommt das Signal: Abend.*">NIGHT</button>
+    </div>
+    <p class="mvt__cap">Volles blaues Licht.</p>
+  </div>
+</section>
+
+<div class="label">ÚJ — főoldal <span>· a Wissenschaft oldal kapcsolója (spektrum + %)</span></div>
+<section class="new" id="new">
+  <div class="new__w">
+    <h2>Fokus am Tag.<br>Ruhe am Abend.</h2>
+    <p class="new__p">Tipp auf DAY oder NIGHT und schau, welcher Teil des Lichts noch durchkommt.</p>
+    <div class="spec">
+      <div class="seg" role="group" aria-label="Brille wählen">
+        <button type="button" class="on" data-pct="0" data-w="0" data-cap="Volles blaues Licht.">Ohne</button>
+        <button type="button" data-pct="39" data-w="30" data-cap="Das Bild wird wärmer und weicher. Angenehm für lange Tage am Bildschirm.">DAY</button>
+        <button type="button" data-pct="98" data-w="62" data-cap="Das Licht wird rot und ruhig. Dein Körper bekommt das Signal: Abend.*">NIGHT</button>
+      </div>
+      <div class="pct" aria-live="polite"><span class="pctv">0</span>&nbsp;%</div>
+      <div class="pctl">Blaulicht gefiltert</div>
+      <div class="bar" aria-hidden="true"><div class="cover"></div></div>
+      <div class="barl"><span>Blau</span><span>Rot</span></div>
+      <p class="cap">Volles blaues Licht.</p>
+    </div>
+    <span class="src">Brainard et al. 2001, Thapan et al. 2001. Schematische Darstellung.</span>
+  </div>
+</section>
+
+<script>
+  (function(){
+    var o=document.getElementById('old'),sc=o.querySelector('.mvt__scene'),sg=o.querySelector('.mvt__seg'),cp=o.querySelector('.mvt__cap');
+    o.querySelectorAll('.mvt__seg button').forEach(function(b,_,all){b.addEventListener('click',function(){
+      all.forEach(function(x){x.setAttribute('aria-pressed',x===b)});sg.style.setProperty('--i',b.dataset.i);sc.dataset.l=b.dataset.l;cp.textContent=b.dataset.cap})});
+    var n=document.getElementById('new'),cv=n.querySelector('.cover'),pv=n.querySelector('.pctv'),c2=n.querySelector('.cap');
+    n.querySelectorAll('.seg button').forEach(function(b,_,all){b.addEventListener('click',function(){
+      all.forEach(function(x){x.classList.toggle('on',x===b)});cv.style.width=b.dataset.w+'%';pv.textContent=b.dataset.pct;c2.textContent=b.dataset.cap})});
+  })();
+</script>
+</body>
+</html>
