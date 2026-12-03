@@ -1,0 +1,423 @@
+{%- comment -%}
+  mela Spektrum-Vergleich
+  Ohne / DAY / NIGHT Umschalter wie auf der Wissenschaft-Seite:
+  große Prozentzahl, Farbspektrum (Blau -> Rot), dunkle Abdeckung zeigt den gefilterten Teil.
+  Alle Texte, Farben, Größen und Abstände getrennt für PC und Mobil einstellbar.
+  Mobil-Texte: leer lassen = PC-Text wird verwendet.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign sid = 'msp-' | append: section.id
+
+  case s.default_lens
+    when 'day'
+      assign start_pct = s.pct_day
+      assign start_w = s.cover_day
+      assign start_cap = s.cap_day
+      assign start_cap_m = s.cap_day_m
+    when 'night'
+      assign start_pct = s.pct_night
+      assign start_w = s.cover_night
+      assign start_cap = s.cap_night
+      assign start_cap_m = s.cap_night_m
+    else
+      assign start_pct = s.pct_none
+      assign start_w = 0
+      assign start_cap = s.cap_none
+      assign start_cap_m = s.cap_none_m
+  endcase
+  if start_cap_m == blank
+    assign start_cap_m = start_cap
+  endif
+
+  assign cap_none_m = s.cap_none_m | default: s.cap_none
+  assign cap_day_m = s.cap_day_m | default: s.cap_day
+  assign cap_night_m = s.cap_night_m | default: s.cap_night
+-%}
+
+{%- style -%}
+  {%- if s.use_theme_font == false and s.font_file != blank -%}
+  @font-face {
+    font-family: "mela Mona Sans";
+    src: url("{{ s.font_file | file_url }}") format("woff2");
+    font-weight: 200 900; font-stretch: 75% 125%; font-display: swap;
+  }
+  {%- endif -%}
+
+  #{{ sid }} {
+    --bg: {{ s.c_bg }}; --card: {{ s.c_card }}; --title: {{ s.c_title }}; --txt: {{ s.c_text }};
+    --pct: {{ s.c_pct }}; --pctl: {{ s.c_pct_label }}; --seg-bg: {{ s.c_seg_bg }}; --thumb: {{ s.c_thumb }};
+    --seg-txt: {{ s.c_seg_text }}; --seg-on: {{ s.c_seg_active }}; --cover: {{ s.c_cover }};
+    --cover-o: {{ s.cover_opacity | divided_by: 100.0 }}; --barl: {{ s.c_bar_label }}; --cap: {{ s.c_cap }}; --src: {{ s.c_source }};
+
+    --pt: {{ s.pad_top_d }}px; --pb: {{ s.pad_bot_d }}px; --px: {{ s.side_d }}px;
+    --maxw: {{ s.max_w_d }}px; --align: {{ s.align_d }};
+    --title-fs: {{ s.title_fs_d }}px; --title-lh: {{ s.title_lh_d | divided_by: 100.0 }}; --title-ls: {{ s.title_ls_d | divided_by: 100.0 }}em;
+    --intro-fs: {{ s.intro_fs_d }}px; --intro-gap: {{ s.intro_gap_d }}px; --intro-max: {{ s.intro_max_d }}ch;
+    --card-gap: {{ s.card_gap_d }}px; --card-max: {{ s.card_max_d }}px; --card-pad: {{ s.card_pad_d }}px; --card-r: {{ s.card_r_d }}px;
+    --seg-fs: {{ s.seg_fs_d }}px; --seg-py: {{ s.seg_py_d }}px; --seg-px: {{ s.seg_px_d }}px;
+    --pct-gap: {{ s.pct_gap_d }}px; --pct-fs: {{ s.pct_fs_d }}px; --pctl-fs: {{ s.pctl_fs_d }}px;
+    --bar-gap: {{ s.bar_gap_d }}px; --bar-h: {{ s.bar_h_d }}px; --bar-r: {{ s.bar_r_d }}px; --barl-fs: {{ s.barl_fs_d }}px;
+    --cap-fs: {{ s.cap_fs_d }}px; --cap-gap: {{ s.cap_gap_d }}px;
+    --src-fs: {{ s.src_fs_d }}px; --src-gap: {{ s.src_gap_d }}px;
+
+    background: var(--bg);
+    padding: var(--pt) var(--px) var(--pb);
+    text-align: var(--align);
+    {%- if s.use_theme_font -%}
+    font-family: inherit;
+    {%- else -%}
+    font-family: "mela Mona Sans", "Mona Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    {%- endif -%}
+    -webkit-font-smoothing: antialiased;
+  }
+  #{{ sid }} *, #{{ sid }} *::before, #{{ sid }} *::after { box-sizing: border-box; }
+  #{{ sid }} p { margin: 0; }
+  #{{ sid }} .msp__w { max-width: var(--maxw); margin: 0 auto; }
+  #{{ sid }} .msp__title {
+    font-family: inherit; font-size: var(--title-fs); font-weight: {{ s.title_weight }}; line-height: var(--title-lh);
+    letter-spacing: var(--title-ls); color: var(--title); margin: 0; text-transform: none;
+  }
+  #{{ sid }} .msp__intro {
+    margin: var(--intro-gap) auto 0; max-width: var(--intro-max); font-size: var(--intro-fs); line-height: 1.4;
+    font-weight: {{ s.intro_weight }}; color: var(--txt);
+  }
+  {%- if s.align_d == 'left' -%}#{{ sid }} .msp__intro { margin-left: 0; }{%- endif -%}
+
+  #{{ sid }} .msp__card {
+    margin: var(--card-gap) auto 0; max-width: var(--card-max); padding: var(--card-pad);
+    border-radius: var(--card-r); background: var(--card); text-align: center;
+  }
+  #{{ sid }} .msp__seg { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--seg-bg); max-width: 100%; }
+  #{{ sid }} .msp__seg button {
+    border: 0; background: none; padding: var(--seg-py) var(--seg-px); border-radius: 999px; font: inherit;
+    font-size: var(--seg-fs); font-weight: {{ s.seg_weight }}; color: var(--seg-txt); cursor: pointer;
+    transition: background-color .3s, color .3s, box-shadow .3s; -webkit-tap-highlight-color: transparent;
+  }
+  #{{ sid }} .msp__seg button.on { background: var(--thumb); color: var(--seg-on); box-shadow: 0 2px 10px rgba(0,0,0,.1); }
+  #{{ sid }} .msp__seg button:focus-visible { outline: 2px solid var(--seg-on); outline-offset: 2px; }
+  #{{ sid }} .msp__seg--full { display: flex; width: 100%; }
+  #{{ sid }} .msp__seg--full button { flex: 1; padding-left: 0; padding-right: 0; }
+
+  #{{ sid }} .msp__pct {
+    margin-top: var(--pct-gap); font-size: var(--pct-fs); font-weight: {{ s.pct_weight }}; letter-spacing: -.06em;
+    line-height: 1; font-variant-numeric: tabular-nums; color: var(--pct);
+  }
+  #{{ sid }} .msp__pctl { margin-top: 6px; font-size: var(--pctl-fs); color: var(--pctl); }
+  #{{ sid }} .msp__bar {
+    position: relative; margin-top: var(--bar-gap); height: var(--bar-h); border-radius: var(--bar-r); overflow: hidden;
+    background: linear-gradient(90deg, {{ s.spec_1 }}, {{ s.spec_2 }} 15%, {{ s.spec_3 }} 28%, {{ s.spec_4 }} 38%, {{ s.spec_5 }} 47%, {{ s.spec_6 }} 60%, {{ s.spec_7 }} 66%, {{ s.spec_8 }} 76%, {{ s.spec_9 }});
+  }
+  #{{ sid }} .msp__cover {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--cover); opacity: var(--cover-o);
+    transition: width {{ s.anim_ms }}ms cubic-bezier(.3,.7,.2,1);
+  }
+  #{{ sid }} .msp__barl { display: flex; justify-content: space-between; margin-top: 10px; font-size: var(--barl-fs); font-weight: 600; color: var(--barl); }
+  #{{ sid }} .msp__cap { margin: var(--cap-gap) auto 0; max-width: 34ch; font-size: var(--cap-fs); line-height: 1.45; color: var(--cap); min-height: 2.9em; }
+  #{{ sid }} .msp__src { display: block; margin-top: var(--src-gap); font-size: var(--src-fs); line-height: 1.5; color: var(--src); }
+
+  #{{ sid }} .msp-m { display: none; }
+  {%- unless s.show_title_d -%}#{{ sid }} .msp__title.msp-d { display: none; }{%- endunless -%}
+  {%- unless s.show_intro_d -%}#{{ sid }} .msp__intro.msp-d { display: none; }{%- endunless -%}
+  {%- unless s.show_pct_d -%}#{{ sid }} .msp__pct { display: none; }{%- endunless -%}
+  {%- unless s.show_pctl_d -%}#{{ sid }} .msp__pctl.msp-d { display: none; }{%- endunless -%}
+  {%- unless s.show_bar_d -%}#{{ sid }} .msp__bar { display: none; }{%- endunless -%}
+  {%- unless s.show_barl_d -%}#{{ sid }} .msp__barl { display: none; }{%- endunless -%}
+  {%- unless s.show_cap_d -%}#{{ sid }} .msp__cap.msp-d { display: none; }{%- endunless -%}
+  {%- unless s.show_src_d -%}#{{ sid }} .msp__src.msp-d { display: none; }{%- endunless -%}
+
+  @media screen and (max-width: 749px) {
+    #{{ sid }} {
+      --pt: {{ s.pad_top_m }}px; --pb: {{ s.pad_bot_m }}px; --px: {{ s.side_m }}px;
+      --maxw: {{ s.max_w_m }}%; --align: {{ s.align_m }};
+      --title-fs: {{ s.title_fs_m }}px; --title-lh: {{ s.title_lh_m | divided_by: 100.0 }}; --title-ls: {{ s.title_ls_m | divided_by: 100.0 }}em;
+      --intro-fs: {{ s.intro_fs_m }}px; --intro-gap: {{ s.intro_gap_m }}px; --intro-max: {{ s.intro_max_m }}ch;
+      --card-gap: {{ s.card_gap_m }}px; --card-max: {{ s.card_max_m }}%; --card-pad: {{ s.card_pad_m }}px; --card-r: {{ s.card_r_m }}px;
+      --seg-fs: {{ s.seg_fs_m }}px; --seg-py: {{ s.seg_py_m }}px; --seg-px: {{ s.seg_px_m }}px;
+      --pct-gap: {{ s.pct_gap_m }}px; --pct-fs: {{ s.pct_fs_m }}px; --pctl-fs: {{ s.pctl_fs_m }}px;
+      --bar-gap: {{ s.bar_gap_m }}px; --bar-h: {{ s.bar_h_m }}px; --bar-r: {{ s.bar_r_m }}px; --barl-fs: {{ s.barl_fs_m }}px;
+      --cap-fs: {{ s.cap_fs_m }}px; --cap-gap: {{ s.cap_gap_m }}px;
+      --src-fs: {{ s.src_fs_m }}px; --src-gap: {{ s.src_gap_m }}px;
+      text-align: {{ s.align_m }};
+    }
+    #{{ sid }} .msp__intro { {% if s.align_m == 'left' %}margin-left: 0;{% else %}margin-left: auto;{% endif %} }
+    #{{ sid }} .msp-d { display: none !important; }
+    #{{ sid }} .msp-m { display: block; }
+    #{{ sid }} .msp__title.msp-m { display: {% if s.show_title_m %}block{% else %}none{% endif %}; }
+    #{{ sid }} .msp__intro.msp-m { display: {% if s.show_intro_m %}block{% else %}none{% endif %}; }
+    #{{ sid }} .msp__pct { display: {% if s.show_pct_m %}block{% else %}none{% endif %}; }
+    #{{ sid }} .msp__pctl.msp-m { display: {% if s.show_pctl_m %}block{% else %}none{% endif %}; }
+    #{{ sid }} .msp__bar { display: {% if s.show_bar_m %}block{% else %}none{% endif %}; }
+    #{{ sid }} .msp__barl { display: {% if s.show_barl_m %}flex{% else %}none{% endif %}; }
+    #{{ sid }} .msp__cap.msp-m { display: {% if s.show_cap_m %}block{% else %}none{% endif %}; }
+    #{{ sid }} .msp__src.msp-m { display: {% if s.show_src_m %}block{% else %}none{% endif %}; }
+    {%- if s.seg_full_m -%}
+    #{{ sid }} .msp__seg { display: flex; width: 100%; }
+    #{{ sid }} .msp__seg button { flex: 1; padding-left: 0; padding-right: 0; }
+    {%- else -%}
+    #{{ sid }} .msp__seg { display: inline-flex; width: auto; }
+    #{{ sid }} .msp__seg button { flex: none; padding-left: var(--seg-px); padding-right: var(--seg-px); }
+    {%- endif -%}
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #{{ sid }} * { transition: none !important; }
+  }
+{%- endstyle -%}
+
+{%- liquid
+  assign title_m = s.title_m | default: s.title
+  assign intro_m = s.intro_m | default: s.intro
+  assign pctl_m = s.pct_label_m | default: s.pct_label
+  assign src_m = s.source_m | default: s.source
+-%}
+
+<section id="{{ sid }}" class="msp" data-msp>
+  <div class="msp__w">
+    {%- if s.title != blank -%}
+      <{{ s.title_tag }} class="msp__title msp-d">{{ s.title | escape | newline_to_br }}</{{ s.title_tag }}>
+    {%- endif -%}
+    {%- if title_m != blank -%}
+      <{{ s.title_tag }} class="msp__title msp-m">{{ title_m | escape | newline_to_br }}</{{ s.title_tag }}>
+    {%- endif -%}
+
+    {%- if s.intro != blank -%}<p class="msp__intro msp-d">{{ s.intro | escape | newline_to_br }}</p>{%- endif -%}
+    {%- if intro_m != blank -%}<p class="msp__intro msp-m">{{ intro_m | escape | newline_to_br }}</p>{%- endif -%}
+
+    <div class="msp__card">
+      <div class="msp__seg{% if s.seg_full_d %} msp__seg--full{% endif %}" role="group" aria-label="{{ s.seg_aria | escape }}">
+        <button type="button" class="{% if s.default_lens == 'none' %}on{% endif %}" aria-pressed="{% if s.default_lens == 'none' %}true{% else %}false{% endif %}"
+          data-pct="{{ s.pct_none | escape }}" data-w="0" data-cap="{{ s.cap_none | escape }}" data-cap-m="{{ cap_none_m | escape }}">{{ s.name_none | escape }}</button>
+        <button type="button" class="{% if s.default_lens == 'day' %}on{% endif %}" aria-pressed="{% if s.default_lens == 'day' %}true{% else %}false{% endif %}"
+          data-pct="{{ s.pct_day | escape }}" data-w="{{ s.cover_day }}" data-cap="{{ s.cap_day | escape }}" data-cap-m="{{ cap_day_m | escape }}">{{ s.name_day | escape }}</button>
+        <button type="button" class="{% if s.default_lens == 'night' %}on{% endif %}" aria-pressed="{% if s.default_lens == 'night' %}true{% else %}false{% endif %}"
+          data-pct="{{ s.pct_night | escape }}" data-w="{{ s.cover_night }}" data-cap="{{ s.cap_night | escape }}" data-cap-m="{{ cap_night_m | escape }}">{{ s.name_night | escape }}</button>
+      </div>
+
+      <div class="msp__pct" aria-live="polite"><span class="msp__pctv">{{ start_pct | escape }}</span>&nbsp;{{ s.pct_suffix | escape }}</div>
+      {%- if s.pct_label != blank -%}<div class="msp__pctl msp-d">{{ s.pct_label | escape }}</div>{%- endif -%}
+      {%- if pctl_m != blank -%}<div class="msp__pctl msp-m">{{ pctl_m | escape }}</div>{%- endif -%}
+
+      <div class="msp__bar" aria-hidden="true"><div class="msp__cover" style="width: {{ start_w }}%;"></div></div>
+      <div class="msp__barl" aria-hidden="true"><span>{{ s.label_left | escape }}</span><span>{{ s.label_right | escape }}</span></div>
+
+      <p class="msp__cap msp-d" data-msp-cap aria-live="polite">{{ start_cap | escape }}</p>
+      <p class="msp__cap msp-m" data-msp-cap-m aria-live="polite">{{ start_cap_m | escape }}</p>
+    </div>
+
+    {%- if s.source != blank -%}<span class="msp__src msp-d">{{ s.source | escape }}</span>{%- endif -%}
+    {%- if src_m != blank -%}<span class="msp__src msp-m">{{ src_m | escape }}</span>{%- endif -%}
+  </div>
+</section>
+
+<script>
+  (function () {
+    function init(root) {
+      if (!root || root.dataset.mspInit) return;
+      root.dataset.mspInit = '1';
+      var btns = root.querySelectorAll('.msp__seg button');
+      var cover = root.querySelector('.msp__cover');
+      var pv = root.querySelector('.msp__pctv');
+      var cap = root.querySelector('[data-msp-cap]');
+      var capM = root.querySelector('[data-msp-cap-m]');
+      btns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          btns.forEach(function (x) {
+            var on = x === b;
+            x.classList.toggle('on', on);
+            x.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          if (cover) cover.style.width = b.dataset.w + '%';
+          if (pv) pv.textContent = b.dataset.pct;
+          if (cap) cap.textContent = b.dataset.cap;
+          if (capM) capM.textContent = b.dataset.capM;
+        });
+      });
+    }
+    function all() { document.querySelectorAll('[data-msp]').forEach(init); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', all); else all();
+    document.addEventListener('shopify:section:load', all);
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "mela Spektrum-Vergleich",
+  "tag": "div",
+  "class": "mela-spektrum",
+  "settings": [
+    { "type": "header", "content": "Texte (PC)" },
+    { "type": "textarea", "id": "title", "label": "Überschrift", "default": "Fokus am Tag.\nRuhe am Abend." },
+    { "type": "select", "id": "title_tag", "label": "Überschrift-Tag (SEO)", "options": [
+      { "value": "h2", "label": "H2" }, { "value": "h3", "label": "H3" }, { "value": "p", "label": "Absatz" }
+    ], "default": "h2" },
+    { "type": "textarea", "id": "intro", "label": "Einleitung", "default": "Tipp auf DAY oder NIGHT und schau, welcher Teil des Lichts noch durchkommt." },
+    { "type": "text", "id": "name_none", "label": "Button 1", "default": "Ohne" },
+    { "type": "text", "id": "name_day", "label": "Button 2", "default": "DAY" },
+    { "type": "text", "id": "name_night", "label": "Button 3", "default": "NIGHT" },
+    { "type": "text", "id": "pct_none", "label": "Prozent bei Button 1", "default": "0" },
+    { "type": "text", "id": "pct_day", "label": "Prozent bei Button 2 (DAY)", "default": "39" },
+    { "type": "text", "id": "pct_night", "label": "Prozent bei Button 3 (NIGHT)", "default": "98" },
+    { "type": "text", "id": "pct_suffix", "label": "Zeichen nach der Zahl", "default": "%" },
+    { "type": "text", "id": "pct_label", "label": "Beschriftung unter der Zahl", "default": "Blaulicht gefiltert" },
+    { "type": "text", "id": "label_left", "label": "Spektrum links", "default": "Blau" },
+    { "type": "text", "id": "label_right", "label": "Spektrum rechts", "default": "Rot" },
+    { "type": "textarea", "id": "cap_none", "label": "Text bei Button 1", "default": "Volles blaues Licht." },
+    { "type": "textarea", "id": "cap_day", "label": "Text bei Button 2 (DAY)", "default": "Das Bild wird wärmer und weicher. Angenehm für lange Tage am Bildschirm." },
+    { "type": "textarea", "id": "cap_night", "label": "Text bei Button 3 (NIGHT)", "default": "Das Licht wird rot und ruhig. Dein Körper bekommt das Signal: Abend.*" },
+    { "type": "text", "id": "source", "label": "Quelle / Hinweis", "default": "Brainard et al. 2001, Thapan et al. 2001. Schematische Darstellung." },
+    { "type": "text", "id": "seg_aria", "label": "Barrierefreiheit: Name des Umschalters", "default": "Brille wählen" },
+
+    { "type": "header", "content": "Texte (Mobil)", "info": "Leer lassen = Text von PC wird verwendet." },
+    { "type": "textarea", "id": "title_m", "label": "Überschrift (Mobil)" },
+    { "type": "textarea", "id": "intro_m", "label": "Einleitung (Mobil)" },
+    { "type": "text", "id": "pct_label_m", "label": "Beschriftung unter der Zahl (Mobil)" },
+    { "type": "textarea", "id": "cap_none_m", "label": "Text bei Button 1 (Mobil)" },
+    { "type": "textarea", "id": "cap_day_m", "label": "Text bei Button 2 (Mobil)" },
+    { "type": "textarea", "id": "cap_night_m", "label": "Text bei Button 3 (Mobil)" },
+    { "type": "text", "id": "source_m", "label": "Quelle / Hinweis (Mobil)" },
+
+    { "type": "header", "content": "Verhalten" },
+    { "type": "select", "id": "default_lens", "label": "Startauswahl", "options": [
+      { "value": "none", "label": "Button 1 (Ohne)" }, { "value": "day", "label": "Button 2 (DAY)" }, { "value": "night", "label": "Button 3 (NIGHT)" }
+    ], "default": "none" },
+    { "type": "range", "id": "cover_day", "label": "DAY: abgedeckter Teil des Spektrums", "min": 0, "max": 100, "step": 1, "unit": "%", "default": 30 },
+    { "type": "range", "id": "cover_night", "label": "NIGHT: abgedeckter Teil des Spektrums", "min": 0, "max": 100, "step": 1, "unit": "%", "default": 62 },
+    { "type": "range", "id": "anim_ms", "label": "Animationsdauer", "min": 0, "max": 2000, "step": 50, "unit": "ms", "default": 800 },
+
+    { "type": "header", "content": "Anzeigen (PC)" },
+    { "type": "checkbox", "id": "show_title_d", "label": "Überschrift", "default": true },
+    { "type": "checkbox", "id": "show_intro_d", "label": "Einleitung", "default": true },
+    { "type": "checkbox", "id": "show_pct_d", "label": "Prozentzahl", "default": true },
+    { "type": "checkbox", "id": "show_pctl_d", "label": "Beschriftung unter der Zahl", "default": true },
+    { "type": "checkbox", "id": "show_bar_d", "label": "Spektrum", "default": true },
+    { "type": "checkbox", "id": "show_barl_d", "label": "Blau / Rot Beschriftung", "default": true },
+    { "type": "checkbox", "id": "show_cap_d", "label": "Text je Button", "default": true },
+    { "type": "checkbox", "id": "show_src_d", "label": "Quelle / Hinweis", "default": true },
+
+    { "type": "header", "content": "Anzeigen (Mobil)" },
+    { "type": "checkbox", "id": "show_title_m", "label": "Überschrift", "default": true },
+    { "type": "checkbox", "id": "show_intro_m", "label": "Einleitung", "default": true },
+    { "type": "checkbox", "id": "show_pct_m", "label": "Prozentzahl", "default": true },
+    { "type": "checkbox", "id": "show_pctl_m", "label": "Beschriftung unter der Zahl", "default": true },
+    { "type": "checkbox", "id": "show_bar_m", "label": "Spektrum", "default": true },
+    { "type": "checkbox", "id": "show_barl_m", "label": "Blau / Rot Beschriftung", "default": true },
+    { "type": "checkbox", "id": "show_cap_m", "label": "Text je Button", "default": true },
+    { "type": "checkbox", "id": "show_src_m", "label": "Quelle / Hinweis", "default": true },
+
+    { "type": "header", "content": "Farben" },
+    { "type": "color", "id": "c_bg", "label": "Hintergrund Section", "default": "#ffffff" },
+    { "type": "color", "id": "c_card", "label": "Hintergrund Karte", "default": "#f5f5f7" },
+    { "type": "color", "id": "c_title", "label": "Überschrift", "default": "#1d1d1f" },
+    { "type": "color", "id": "c_text", "label": "Einleitung", "default": "#6e6e73" },
+    { "type": "color", "id": "c_seg_bg", "label": "Umschalter Hintergrund", "default": "#e3e3e6" },
+    { "type": "color", "id": "c_thumb", "label": "Umschalter aktiver Button", "default": "#ffffff" },
+    { "type": "color", "id": "c_seg_text", "label": "Umschalter Text", "default": "#6e6e73" },
+    { "type": "color", "id": "c_seg_active", "label": "Umschalter Text aktiv", "default": "#1d1d1f" },
+    { "type": "color", "id": "c_pct", "label": "Prozentzahl", "default": "#1d1d1f" },
+    { "type": "color", "id": "c_pct_label", "label": "Beschriftung unter der Zahl", "default": "#6e6e73" },
+    { "type": "color", "id": "c_cover", "label": "Abdeckung (gefilterter Teil)", "default": "#1d1d1f" },
+    { "type": "range", "id": "cover_opacity", "label": "Abdeckung Deckkraft", "min": 0, "max": 100, "step": 5, "unit": "%", "default": 90 },
+    { "type": "color", "id": "c_bar_label", "label": "Blau / Rot Beschriftung", "default": "#6e6e73" },
+    { "type": "color", "id": "c_cap", "label": "Text je Button", "default": "#6e6e73" },
+    { "type": "color", "id": "c_source", "label": "Quelle / Hinweis", "default": "#86868b" },
+
+    { "type": "header", "content": "Spektrum-Farben", "info": "Von links (Blau) nach rechts (Rot)." },
+    { "type": "color", "id": "spec_1", "label": "Farbe 1 (Violett)", "default": "#6a00a8" },
+    { "type": "color", "id": "spec_2", "label": "Farbe 2", "default": "#3b2bff" },
+    { "type": "color", "id": "spec_3", "label": "Farbe 3 (Blau)", "default": "#0073ff" },
+    { "type": "color", "id": "spec_4", "label": "Farbe 4 (Cyan)", "default": "#00c3d9" },
+    { "type": "color", "id": "spec_5", "label": "Farbe 5 (Grün)", "default": "#2ed15b" },
+    { "type": "color", "id": "spec_6", "label": "Farbe 6 (Gelb)", "default": "#d7e51f" },
+    { "type": "color", "id": "spec_7", "label": "Farbe 7 (Orange)", "default": "#ffb000" },
+    { "type": "color", "id": "spec_8", "label": "Farbe 8", "default": "#ff5a00" },
+    { "type": "color", "id": "spec_9", "label": "Farbe 9 (Rot)", "default": "#c80000" },
+
+    { "type": "header", "content": "Schrift" },
+    { "type": "checkbox", "id": "use_theme_font", "label": "Schrift vom Theme verwenden", "default": false },
+    { "type": "text", "id": "font_file", "label": "Schriftdatei (Content → Files)", "default": "mela-MonaSansVF.woff2" },
+    { "type": "select", "id": "title_weight", "label": "Überschrift Stärke", "options": [
+      { "value": "500", "label": "500" }, { "value": "600", "label": "600" }, { "value": "700", "label": "700" }, { "value": "800", "label": "800" }, { "value": "900", "label": "900" }
+    ], "default": "700" },
+    { "type": "select", "id": "intro_weight", "label": "Einleitung Stärke", "options": [
+      { "value": "400", "label": "400" }, { "value": "450", "label": "450" }, { "value": "500", "label": "500" }, { "value": "600", "label": "600" }
+    ], "default": "450" },
+    { "type": "select", "id": "seg_weight", "label": "Umschalter Stärke", "options": [
+      { "value": "400", "label": "400" }, { "value": "500", "label": "500" }, { "value": "600", "label": "600" }, { "value": "700", "label": "700" }
+    ], "default": "600" },
+    { "type": "select", "id": "pct_weight", "label": "Prozentzahl Stärke", "options": [
+      { "value": "500", "label": "500" }, { "value": "600", "label": "600" }, { "value": "700", "label": "700" }, { "value": "800", "label": "800" }, { "value": "900", "label": "900" }
+    ], "default": "700" },
+
+    { "type": "header", "content": "Layout PC" },
+    { "type": "range", "id": "pad_top_d", "label": "Abstand oben", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 96 },
+    { "type": "range", "id": "pad_bot_d", "label": "Abstand unten", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 96 },
+    { "type": "range", "id": "side_d", "label": "Abstand seitlich", "min": 0, "max": 80, "step": 2, "unit": "px", "default": 24 },
+    { "type": "range", "id": "max_w_d", "label": "Maximale Breite", "min": 480, "max": 1400, "step": 20, "unit": "px", "default": 980 },
+    { "type": "select", "id": "align_d", "label": "Ausrichtung Texte", "options": [
+      { "value": "center", "label": "Mitte" }, { "value": "left", "label": "Links" }
+    ], "default": "center" },
+    { "type": "range", "id": "title_fs_d", "label": "Überschrift Größe", "min": 20, "max": 120, "step": 2, "unit": "px", "default": 56 },
+    { "type": "range", "id": "title_lh_d", "label": "Überschrift Zeilenhöhe", "min": 80, "max": 150, "step": 1, "unit": "%", "default": 107 },
+    { "type": "range", "id": "title_ls_d", "label": "Überschrift Buchstabenabstand", "min": -10, "max": 10, "step": 1, "default": -3 },
+    { "type": "range", "id": "intro_fs_d", "label": "Einleitung Größe", "min": 12, "max": 36, "step": 1, "unit": "px", "default": 22 },
+    { "type": "range", "id": "intro_gap_d", "label": "Abstand Überschrift → Einleitung", "min": 0, "max": 80, "step": 2, "unit": "px", "default": 22 },
+    { "type": "range", "id": "intro_max_d", "label": "Einleitung max. Breite (Zeichen)", "min": 16, "max": 80, "step": 1, "default": 30 },
+    { "type": "range", "id": "card_gap_d", "label": "Abstand → Karte", "min": 0, "max": 120, "step": 4, "unit": "px", "default": 48 },
+    { "type": "range", "id": "card_max_d", "label": "Karte max. Breite", "min": 320, "max": 1200, "step": 20, "unit": "px", "default": 820 },
+    { "type": "range", "id": "card_pad_d", "label": "Karte Innenabstand", "min": 8, "max": 80, "step": 2, "unit": "px", "default": 44 },
+    { "type": "range", "id": "card_r_d", "label": "Karte Ecken-Radius", "min": 0, "max": 60, "step": 2, "unit": "px", "default": 32 },
+    { "type": "checkbox", "id": "seg_full_d", "label": "Umschalter volle Breite", "default": false },
+    { "type": "range", "id": "seg_fs_d", "label": "Umschalter Schriftgröße", "min": 11, "max": 24, "step": 1, "unit": "px", "default": 16 },
+    { "type": "range", "id": "seg_py_d", "label": "Umschalter Höhe (innen)", "min": 4, "max": 24, "step": 1, "unit": "px", "default": 11 },
+    { "type": "range", "id": "seg_px_d", "label": "Umschalter Breite je Button (innen)", "min": 8, "max": 60, "step": 2, "unit": "px", "default": 26 },
+    { "type": "range", "id": "pct_gap_d", "label": "Abstand → Prozentzahl", "min": 0, "max": 80, "step": 2, "unit": "px", "default": 26 },
+    { "type": "range", "id": "pct_fs_d", "label": "Prozentzahl Größe", "min": 32, "max": 200, "step": 4, "unit": "px", "default": 120 },
+    { "type": "range", "id": "pctl_fs_d", "label": "Beschriftung unter der Zahl Größe", "min": 10, "max": 28, "step": 1, "unit": "px", "default": 15 },
+    { "type": "range", "id": "bar_gap_d", "label": "Abstand → Spektrum", "min": 0, "max": 80, "step": 2, "unit": "px", "default": 30 },
+    { "type": "range", "id": "bar_h_d", "label": "Spektrum Höhe", "min": 12, "max": 140, "step": 2, "unit": "px", "default": 80 },
+    { "type": "range", "id": "bar_r_d", "label": "Spektrum Ecken-Radius", "min": 0, "max": 70, "step": 1, "unit": "px", "default": 16 },
+    { "type": "range", "id": "barl_fs_d", "label": "Blau / Rot Größe", "min": 9, "max": 22, "step": 1, "unit": "px", "default": 14 },
+    { "type": "range", "id": "cap_fs_d", "label": "Text je Button Größe", "min": 11, "max": 28, "step": 1, "unit": "px", "default": 16 },
+    { "type": "range", "id": "cap_gap_d", "label": "Abstand → Text je Button", "min": 0, "max": 60, "step": 2, "unit": "px", "default": 22 },
+    { "type": "range", "id": "src_fs_d", "label": "Quelle Größe", "min": 8, "max": 18, "step": 1, "unit": "px", "default": 12 },
+    { "type": "range", "id": "src_gap_d", "label": "Abstand → Quelle", "min": 0, "max": 60, "step": 2, "unit": "px", "default": 14 },
+
+    { "type": "header", "content": "Layout Mobil" },
+    { "type": "range", "id": "pad_top_m", "label": "Abstand oben", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 48 },
+    { "type": "range", "id": "pad_bot_m", "label": "Abstand unten", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 64 },
+    { "type": "range", "id": "side_m", "label": "Abstand seitlich", "min": 0, "max": 40, "step": 1, "unit": "px", "default": 16 },
+    { "type": "range", "id": "max_w_m", "label": "Breite", "min": 50, "max": 100, "step": 1, "unit": "%", "default": 100 },
+    { "type": "select", "id": "align_m", "label": "Ausrichtung Texte", "options": [
+      { "value": "center", "label": "Mitte" }, { "value": "left", "label": "Links" }
+    ], "default": "center" },
+    { "type": "range", "id": "title_fs_m", "label": "Überschrift Größe", "min": 16, "max": 80, "step": 1, "unit": "px", "default": 34 },
+    { "type": "range", "id": "title_lh_m", "label": "Überschrift Zeilenhöhe", "min": 80, "max": 150, "step": 1, "unit": "%", "default": 107 },
+    { "type": "range", "id": "title_ls_m", "label": "Überschrift Buchstabenabstand", "min": -10, "max": 10, "step": 1, "default": -3 },
+    { "type": "range", "id": "intro_fs_m", "label": "Einleitung Größe", "min": 12, "max": 30, "step": 1, "unit": "px", "default": 18 },
+    { "type": "range", "id": "intro_gap_m", "label": "Abstand Überschrift → Einleitung", "min": 0, "max": 60, "step": 2, "unit": "px", "default": 16 },
+    { "type": "range", "id": "intro_max_m", "label": "Einleitung max. Breite (Zeichen)", "min": 16, "max": 60, "step": 1, "default": 30 },
+    { "type": "range", "id": "card_gap_m", "label": "Abstand → Karte", "min": 0, "max": 100, "step": 2, "unit": "px", "default": 32 },
+    { "type": "range", "id": "card_max_m", "label": "Karte Breite", "min": 50, "max": 100, "step": 1, "unit": "%", "default": 100 },
+    { "type": "range", "id": "card_pad_m", "label": "Karte Innenabstand", "min": 4, "max": 48, "step": 1, "unit": "px", "default": 22 },
+    { "type": "range", "id": "card_r_m", "label": "Karte Ecken-Radius", "min": 0, "max": 48, "step": 2, "unit": "px", "default": 28 },
+    { "type": "checkbox", "id": "seg_full_m", "label": "Umschalter volle Breite", "default": true },
+    { "type": "range", "id": "seg_fs_m", "label": "Umschalter Schriftgröße", "min": 10, "max": 22, "step": 1, "unit": "px", "default": 15 },
+    { "type": "range", "id": "seg_py_m", "label": "Umschalter Höhe (innen)", "min": 4, "max": 24, "step": 1, "unit": "px", "default": 11 },
+    { "type": "range", "id": "seg_px_m", "label": "Umschalter Breite je Button (innen, ohne volle Breite)", "min": 6, "max": 40, "step": 1, "unit": "px", "default": 18 },
+    { "type": "range", "id": "pct_gap_m", "label": "Abstand → Prozentzahl", "min": 0, "max": 60, "step": 2, "unit": "px", "default": 24 },
+    { "type": "range", "id": "pct_fs_m", "label": "Prozentzahl Größe", "min": 24, "max": 160, "step": 2, "unit": "px", "default": 72 },
+    { "type": "range", "id": "pctl_fs_m", "label": "Beschriftung unter der Zahl Größe", "min": 10, "max": 24, "step": 1, "unit": "px", "default": 15 },
+    { "type": "range", "id": "bar_gap_m", "label": "Abstand → Spektrum", "min": 0, "max": 60, "step": 2, "unit": "px", "default": 26 },
+    { "type": "range", "id": "bar_h_m", "label": "Spektrum Höhe", "min": 12, "max": 120, "step": 2, "unit": "px", "default": 54 },
+    { "type": "range", "id": "bar_r_m", "label": "Spektrum Ecken-Radius", "min": 0, "max": 60, "step": 1, "unit": "px", "default": 16 },
+    { "type": "range", "id": "barl_fs_m", "label": "Blau / Rot Größe", "min": 9, "max": 20, "step": 1, "unit": "px", "default": 14 },
+    { "type": "range", "id": "cap_fs_m", "label": "Text je Button Größe", "min": 11, "max": 24, "step": 1, "unit": "px", "default": 15 },
+    { "type": "range", "id": "cap_gap_m", "label": "Abstand → Text je Button", "min": 0, "max": 60, "step": 2, "unit": "px", "default": 18 },
+    { "type": "range", "id": "src_fs_m", "label": "Quelle Größe", "min": 8, "max": 16, "step": 1, "unit": "px", "default": 11 },
+    { "type": "range", "id": "src_gap_m", "label": "Abstand → Quelle", "min": 0, "max": 60, "step": 2, "unit": "px", "default": 14 }
+  ],
+  "presets": [
+    { "name": "mela Spektrum-Vergleich" }
+  ]
+}
+{% endschema %}
