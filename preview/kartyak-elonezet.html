@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kártyák előnézet</title>
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400..800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:#1d1d1f;font-family:"Mona Sans",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+
+  .mcr{--gutter:max(22px,calc((100vw - 1180px)/2));padding:96px 0 80px;background:#fff;overflow:hidden}
+  .mcr__head{padding:0 var(--gutter);display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .mcr__title{margin:0;font-size:56px;font-weight:700;letter-spacing:-.03em;line-height:1.07}
+  .mcr__link{font-size:17px;color:#0066cc;text-decoration:none;white-space:nowrap}
+  .mcr__link:hover{text-decoration:underline}
+
+  .mcr__track{display:flex;gap:20px;margin-top:40px;padding:4px var(--gutter) 24px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--gutter);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .mcr__track::-webkit-scrollbar{display:none}
+
+  .card{position:relative;flex:0 0 auto;width:372px;height:680px;border-radius:28px;overflow:hidden;scroll-snap-align:start;
+    background:var(--bg);color:var(--fg);box-shadow:0 2px 12px rgba(0,0,0,.06);transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s}
+  .card:hover{transform:scale(1.012);box-shadow:0 10px 30px rgba(0,0,0,.12)}
+  .card__txt{position:relative;z-index:2;padding:32px 32px 0}
+  .card__eyebrow{font-size:14px;font-weight:600;letter-spacing:.01em;opacity:.85;margin:0 0 8px}
+  .card__h{margin:0;font-size:28px;font-weight:700;line-height:1.14;letter-spacing:-.015em}
+  .card__media{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:90px}
+  .card__media svg{width:86%;height:auto;filter:drop-shadow(0 18px 24px rgba(0,0,0,.25))}
+  .card__plus{position:absolute;right:20px;bottom:20px;z-index:3;width:36px;height:36px;border-radius:50%;border:0;cursor:pointer;
+    background:var(--plus-bg);color:var(--plus-fg);display:grid;place-items:center;transition:transform .2s}
+  .card__plus:hover{transform:scale(1.08)}
+  .card__plus svg{width:14px;height:14px}
+
+  .mcr__nav{display:flex;justify-content:flex-end;gap:14px;padding:0 var(--gutter)}
+  .mcr__btn{width:36px;height:36px;border-radius:50%;border:0;background:#e8e8ed;color:#1d1d1f;cursor:pointer;display:grid;place-items:center;transition:background .2s,opacity .2s}
+  .mcr__btn:hover{background:#dcdce1}
+  .mcr__btn[disabled]{opacity:.38;cursor:default}
+  .mcr__btn svg{width:14px;height:14px}
+
+  /* modal */
+  .mcr__modal{position:fixed;inset:0;z-index:50;display:none;align-items:flex-start;justify-content:center;background:rgba(0,0,0,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow:auto;padding:40px 16px}
+  .mcr__modal.open{display:flex}
+  .mcr__sheet{position:relative;width:min(980px,100%);background:#fff;border-radius:28px;padding:72px clamp(24px,7vw,76px) 64px;animation:up .45s cubic-bezier(.2,.7,.2,1)}
+  @keyframes up{from{transform:translateY(40px);opacity:0}}
+  .mcr__close{position:absolute;right:20px;top:20px;width:36px;height:36px;border-radius:50%;border:0;background:#1d1d1f;color:#fff;cursor:pointer;display:grid;place-items:center}
+  .mcr__close svg{width:12px;height:12px}
+  .mcr__sheet .card__eyebrow{color:#1d1d1f}
+  .mcr__sheet h3{margin:0;font-size:clamp(32px,5vw,48px);font-weight:700;letter-spacing:-.03em;line-height:1.08}
+  .mcr__sheet .body{margin-top:28px;background:#f5f5f7;border-radius:24px;padding:clamp(24px,4vw,40px);font-size:clamp(17px,1.8vw,21px);line-height:1.45;color:#6e6e73}
+  .mcr__sheet .body b{color:#1d1d1f}
+
+  @media (max-width:749px){
+    .mcr{padding:56px 0 56px}
+    .mcr__title{font-size:32px}
+    .mcr__track{gap:14px;margin-top:26px}
+    .card{width:78vw;max-width:330px;height:520px;border-radius:24px}
+    .card__txt{padding:26px 26px 0}
+    .card__h{font-size:24px}
+    .card__media{padding-bottom:72px}
+  }
+</style>
+</head>
+<body>
+
+<section class="mcr" id="mcr">
+  <div class="mcr__head">
+    <h2 class="mcr__title">Lerne mela kennen.</h2>
+    <a class="mcr__link" href="#">Alle Brillen ansehen ›</a>
+  </div>
+
+  <div class="mcr__track" role="region" aria-label="mela Highlights" tabindex="0">
+    <!-- 1 -->
+    <article class="card" style="--bg:#14090b;--fg:#fff;--plus-bg:#fff;--plus-fg:#1d1d1f">
+      <div class="card__txt"><p class="card__eyebrow">Night Series</p><h3 class="card__h">Rotes Glas für die Stunden vor dem Schlaf.</h3></div>
+      <div class="card__media"><svg viewBox="0 0 300 110"><g fill="none" stroke="#111" stroke-width="7"><rect x="18" y="18" width="112" height="78" rx="34" fill="#e0201a" fill-opacity=".92"/><rect x="170" y="18" width="112" height="78" rx="34" fill="#e0201a" fill-opacity=".92"/><path d="M130 44q20-14 40 0"/><path d="M18 34 2 26M282 34l16-8"/></g></svg></div>
+      <button class="card__plus" aria-label="Mehr zu Night Series" data-i="0"><svg viewBox="0 0 14 14"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </article>
+    <!-- 2 -->
+    <article class="card" style="--bg:#f3eee7;--fg:#1d1d1f;--plus-bg:#1d1d1f;--plus-fg:#fff">
+      <div class="card__txt"><p class="card__eyebrow">Day Series</p><h3 class="card__h">Gelb getönt für lange Tage am Bildschirm.</h3></div>
+      <div class="card__media"><svg viewBox="0 0 300 110"><g fill="none" stroke="#1d1d1f" stroke-width="7"><circle cx="76" cy="56" r="44" fill="#f2d41f" fill-opacity=".85"/><circle cx="224" cy="56" r="44" fill="#f2d41f" fill-opacity=".85"/><path d="M120 46q30-16 60 0"/><path d="M32 44 4 34M268 44l28-10"/></g></svg></div>
+      <button class="card__plus" aria-label="Mehr zu Day Series" data-i="1"><svg viewBox="0 0 14 14"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </article>
+    <!-- 3 -->
+    <article class="card" style="--bg:#0f1d45;--fg:#fff;--plus-bg:#fff;--plus-fg:#1d1d1f">
+      <div class="card__txt"><p class="card__eyebrow">Blaulichtfilter</p><h3 class="card__h">Bis zu 98 % weniger Blaulicht am Abend.</h3></div>
+      <div class="card__media" style="padding-bottom:110px"><div style="width:80%;"><div style="font-size:110px;font-weight:700;letter-spacing:-.06em;line-height:1;text-align:center">98&nbsp;%</div><div style="margin-top:22px;height:44px;border-radius:12px;overflow:hidden;position:relative;background:linear-gradient(90deg,#6a00a8,#3b2bff 15%,#0073ff 28%,#00c3d9 38%,#2ed15b 47%,#d7e51f 60%,#ffb000 66%,#ff5a00 76%,#c80000)"><div style="position:absolute;inset:0 38% 0 0;background:#0b1430;opacity:.92"></div></div></div></div>
+      <button class="card__plus" aria-label="Mehr zum Blaulichtfilter" data-i="2"><svg viewBox="0 0 14 14"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </article>
+    <!-- 4 -->
+    <article class="card" style="--bg:#f5f5f7;--fg:#1d1d1f;--plus-bg:#1d1d1f;--plus-fg:#fff">
+      <div class="card__txt"><p class="card__eyebrow">Material</p><h3 class="card__h">Leichte Polycarbonat-Linsen. 100 % UV-Schutz.</h3></div>
+      <div class="card__media"><svg viewBox="0 0 300 110"><g fill="none" stroke="#1d1d1f" stroke-width="5"><rect x="22" y="22" width="108" height="70" rx="22" fill="#ffffff" fill-opacity=".6"/><rect x="170" y="22" width="108" height="70" rx="22" fill="#ffffff" fill-opacity=".6"/><path d="M130 44q20-12 40 0"/><path d="M22 36 4 28M278 36l18-8"/></g></svg></div>
+      <button class="card__plus" aria-label="Mehr zum Material" data-i="3"><svg viewBox="0 0 14 14"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </article>
+    <!-- 5 -->
+    <article class="card" style="--bg:#2f3d33;--fg:#fff;--plus-bg:#fff;--plus-fg:#1d1d1f">
+      <div class="card__txt"><p class="card__eyebrow">Sorglos bestellen</p><h3 class="card__h">Gratis Versand ab 100 €. 30 Tage Geld zurück.</h3></div>
+      <div class="card__media" style="padding-bottom:120px"><svg viewBox="0 0 120 120" style="width:44%"><g fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"><path d="M16 40 60 18l44 22v46L60 108 16 86z"/><path d="M16 40l44 22 44-22M60 62v46"/></g></svg></div>
+      <button class="card__plus" aria-label="Mehr zu Versand und Rückgabe" data-i="4"><svg viewBox="0 0 14 14"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </article>
+  </div>
+
+  <div class="mcr__nav">
+    <button class="mcr__btn" data-dir="-1" aria-label="Zurück"><svg viewBox="0 0 14 14"><path d="M9 2 4 7l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="mcr__btn" data-dir="1" aria-label="Weiter"><svg viewBox="0 0 14 14"><path d="m5 2 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+
+  <div class="mcr__modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="mcr__sheet">
+      <button class="mcr__close" aria-label="Schließen"><svg viewBox="0 0 12 12"><path d="M1 1l10 10M11 1 1 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <p class="card__eyebrow"></p>
+      <h3></h3>
+      <div class="body"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+(function(){
+  var root=document.getElementById('mcr'),track=root.querySelector('.mcr__track'),btns=root.querySelectorAll('.mcr__btn');
+  var more=[
+    '<b>Für den Abend.</b> Die roten Linsen der Night Series filtern 98 % des blauen Lichts. Trag sie in den Stunden vor dem Schlafengehen, wenn Handy, Laptop und Fernseher noch an sind.',
+    '<b>Für den Tag.</b> Die gelb getönten Linsen der Day Series filtern 39 % des blauen Lichts und machen jedes Display angenehmer für die Augen.',
+    '<b>So funktioniert der Filter.</b> Blaues Licht liegt am kurzwelligen Ende des Spektrums. Unsere Linsen blocken genau diesen Teil, der Rest des Lichts kommt durch.',
+    '<b>Leicht und robust.</b> Polycarbonat-Linsen sind bruchfest und leicht, dazu 100 % UV-Schutz.',
+    '<b>Ohne Risiko.</b> Gratis Versand ab 100 €. Passt die Brille nicht, hast du 30 Tage Zeit für die Rückgabe.'
+  ];
+  function upd(){var max=track.scrollWidth-track.clientWidth-2;btns[0].disabled=track.scrollLeft<=2;btns[1].disabled=track.scrollLeft>=max}
+  btns.forEach(function(b){b.addEventListener('click',function(){var c=track.querySelector('.card');var step=c.offsetWidth+parseFloat(getComputedStyle(track).columnGap||20);track.scrollBy({left:step*+b.dataset.dir,behavior:'smooth'})})});
+  track.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);upd();
+  var modal=root.querySelector('.mcr__modal'),sheet=modal.querySelector('.mcr__sheet');
+  root.querySelectorAll('.card__plus').forEach(function(p){p.addEventListener('click',function(){
+    var c=p.closest('.card');sheet.querySelector('.card__eyebrow').textContent=c.querySelector('.card__eyebrow').textContent;
+    sheet.querySelector('h3').textContent=c.querySelector('.card__h').textContent;sheet.querySelector('.body').innerHTML=more[+p.dataset.i];
+    modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';sheet.querySelector('.mcr__close').focus()})});
+  function close(){modal.classList.remove('open');modal.setAttribute('aria-hidden','true');document.body.style.overflow=''}
+  modal.addEventListener('click',function(e){if(e.target===modal||e.target.closest('.mcr__close'))close()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+})();
+</script>
+</body>
+</html>
