@@ -1,0 +1,507 @@
+{%- comment -%}
+  mela Karten-Galerie (Apple-Stil)
+  Überschrift + seitlich wischbare Karten mit Vollbild-Foto, Text im Bild,
+  optionalem "+"-Button (öffnet Fenster mit mehr Text) und Pfeilen.
+  Alles getrennt für PC und Mobil einstellbar. Mobil-Texte/-Bilder leer = PC-Version.
+{%- endcomment -%}
+{%- liquid
+  assign s = section.settings
+  assign sid = 'mkr-' | append: section.id
+  assign title_m = s.title_m | default: s.title
+  assign link_text_m = s.link_text_m | default: s.link_text
+  assign ov_a = s.modal_overlay_o | divided_by: 100.0
+-%}
+
+{%- style -%}
+  {%- if s.use_theme_font == false and s.font_file != blank -%}
+  @font-face {
+    font-family: "mela Mona Sans";
+    src: url("{{ s.font_file | file_url }}") format("woff2");
+    font-weight: 200 900; font-stretch: 75% 125%; font-display: swap;
+  }
+  {%- endif -%}
+
+  #{{ sid }} {
+    --bg: {{ s.c_bg }}; --title: {{ s.c_title }}; --link: {{ s.c_link }};
+    --arr-bg: {{ s.c_arrow_bg }}; --arr-ic: {{ s.c_arrow_icon }};
+    --m-bg: {{ s.c_modal_bg }}; --m-title: {{ s.c_modal_title }}; --m-box: {{ s.c_modal_box }}; --m-txt: {{ s.c_modal_text }};
+    --m-ov: {{ s.c_modal_overlay | color_modify: 'alpha', ov_a }};
+
+    --pt: {{ s.pad_top_d }}px; --pb: {{ s.pad_bot_d }}px; --side: {{ s.side_d }}px; --maxw: {{ s.max_w_d }}px;
+    --title-fs: {{ s.title_fs_d }}px; --title-lh: {{ s.title_lh_d | divided_by: 100.0 }}; --title-ls: {{ s.title_ls_d | divided_by: 100.0 }}em;
+    --link-fs: {{ s.link_fs_d }}px; --head-gap: {{ s.head_gap_d }}px;
+    --card-w: {{ s.card_w_d }}px; --card-h: {{ s.card_h_d }}px; --card-r: {{ s.card_r_d }}px; --card-gap: {{ s.card_gap_d }}px;
+    --txt-pad: {{ s.txt_pad_d }}px; --eb-fs: {{ s.eyebrow_fs_d }}px; --h-fs: {{ s.h_fs_d }}px; --h-lh: {{ s.h_lh_d | divided_by: 100.0 }};
+    --h-max: {{ s.h_max_d }}%;
+    --plus: {{ s.plus_size_d }}px; --plus-off: {{ s.plus_off_d }}px;
+    --arr: {{ s.arrow_size_d }}px; --arr-gap: {{ s.arrow_gap_d }}px;
+  }
+  @media (max-width: 749px) {
+    #{{ sid }} {
+      --pt: {{ s.pad_top_m }}px; --pb: {{ s.pad_bot_m }}px; --side: {{ s.side_m }}px;
+      --title-fs: {{ s.title_fs_m }}px; --title-lh: {{ s.title_lh_m | divided_by: 100.0 }}; --title-ls: {{ s.title_ls_m | divided_by: 100.0 }}em;
+      --link-fs: {{ s.link_fs_m }}px; --head-gap: {{ s.head_gap_m }}px;
+      --card-w: {{ s.card_w_m }}vw; --card-h: {{ s.card_h_m }}px; --card-r: {{ s.card_r_m }}px; --card-gap: {{ s.card_gap_m }}px;
+      --txt-pad: {{ s.txt_pad_m }}px; --eb-fs: {{ s.eyebrow_fs_m }}px; --h-fs: {{ s.h_fs_m }}px; --h-lh: {{ s.h_lh_m | divided_by: 100.0 }};
+      --h-max: {{ s.h_max_m }}%;
+      --plus: {{ s.plus_size_m }}px; --plus-off: {{ s.plus_off_m }}px;
+      --arr: {{ s.arrow_size_m }}px; --arr-gap: {{ s.arrow_gap_m }}px;
+    }
+  }
+
+  #{{ sid }} {
+    --gutter: max(var(--side), calc((100vw - var(--maxw)) / 2));
+    background: var(--bg); padding: var(--pt) 0 var(--pb); overflow: hidden;
+    {%- if s.use_theme_font -%}
+    font-family: inherit;
+    {%- else -%}
+    font-family: "mela Mona Sans", "Mona Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    {%- endif -%}
+    -webkit-font-smoothing: antialiased;
+  }
+  #{{ sid }} * { box-sizing: border-box; }
+  #{{ sid }} .mkr__head { padding: 0 var(--gutter); display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+  #{{ sid }} .mkr__title {
+    margin: 0; color: var(--title); font-family: inherit; font-size: var(--title-fs); font-weight: {{ s.title_weight }};
+    line-height: var(--title-lh); letter-spacing: var(--title-ls);
+  }
+  #{{ sid }} .mkr__link { font-size: var(--link-fs); color: var(--link); text-decoration: none; white-space: nowrap; }
+  #{{ sid }} .mkr__link:hover { text-decoration: underline; }
+
+  #{{ sid }} .mkr__track {
+    display: flex; gap: var(--card-gap); margin: var(--head-gap) 0 0; padding: 4px var(--gutter) 24px; list-style: none;
+    overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter);
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+  }
+  #{{ sid }} .mkr__track::-webkit-scrollbar { display: none; }
+
+  #{{ sid }} .mkr__card {
+    position: relative; flex: 0 0 auto; width: var(--card-w); max-width: {{ s.card_max_m }}px; height: var(--card-h);
+    border-radius: var(--card-r); overflow: hidden; scroll-snap-align: start; isolation: isolate;
+    background: var(--c-bg); color: var(--c-fg);
+    {%- if s.shadow %} box-shadow: 0 2px 12px rgba(0,0,0,.06);{% endif %}
+    transition: transform .4s cubic-bezier(.2,.7,.2,1), box-shadow .4s;
+  }
+  @media (min-width: 750px) { #{{ sid }} .mkr__card { max-width: none; } }
+  {%- if s.hover_zoom %}
+  @media (hover: hover) { #{{ sid }} .mkr__card:hover { transform: scale(1.012); box-shadow: 0 10px 30px rgba(0,0,0,.12); } }
+  {%- endif %}
+
+  #{{ sid }} .mkr__media, #{{ sid }} .mkr__media img, #{{ sid }} .mkr__media svg {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+  }
+  #{{ sid }} .mkr__media img { object-fit: cover; object-position: var(--pos-d); }
+  #{{ sid }} .mkr__media svg { fill: currentColor; opacity: .25; }
+  #{{ sid }} .mkr__card::after {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(var(--scrim-dir), rgba(0,0,0,var(--scrim-d)) 0%, rgba(0,0,0,0) var(--scrim-len));
+  }
+  #{{ sid }} .mkr__txt { position: absolute; left: 0; right: 0; z-index: 2; padding: var(--txt-pad); pointer-events: none; }
+  #{{ sid }} .mkr__card[data-pos-d="top"] { --scrim-dir: 180deg; }
+  #{{ sid }} .mkr__card[data-pos-d="top"] .mkr__txt { top: 0; }
+  #{{ sid }} .mkr__card[data-pos-d="bottom"] { --scrim-dir: 0deg; }
+  #{{ sid }} .mkr__card[data-pos-d="bottom"] .mkr__txt { bottom: 0; padding-right: calc(var(--plus) + var(--plus-off) + 12px); }
+  #{{ sid }} .mkr__eb { margin: 0 0 8px; font-size: var(--eb-fs); font-weight: {{ s.eyebrow_weight }}; opacity: .9; }
+  #{{ sid }} .mkr__h {
+    margin: 0; max-width: var(--h-max); font-family: inherit; font-size: var(--h-fs); font-weight: {{ s.h_weight }};
+    line-height: var(--h-lh); letter-spacing: -.015em; color: inherit;
+  }
+  #{{ sid }} .mkr__cardlink { position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
+  #{{ sid }} .mkr__plus {
+    position: absolute; right: var(--plus-off); bottom: var(--plus-off); z-index: 3; width: var(--plus); height: var(--plus);
+    border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: var(--p-bg); color: var(--p-ic);
+    display: grid; place-items: center; transition: transform .2s;
+  }
+  #{{ sid }} .mkr__plus:hover { transform: scale(1.08); }
+  #{{ sid }} .mkr__plus svg { width: 40%; height: 40%; }
+
+  #{{ sid }} .mkr__nav { display: flex; justify-content: flex-end; gap: var(--arr-gap); padding: 0 var(--gutter); }
+  #{{ sid }} .mkr__btn {
+    width: var(--arr); height: var(--arr); border-radius: 50%; border: 0; padding: 0; background: var(--arr-bg); color: var(--arr-ic);
+    cursor: pointer; display: grid; place-items: center; transition: opacity .2s, filter .2s;
+  }
+  #{{ sid }} .mkr__btn:hover { filter: brightness(.96); }
+  #{{ sid }} .mkr__btn[disabled] { opacity: .38; cursor: default; }
+  #{{ sid }} .mkr__btn svg { width: 40%; height: 40%; }
+
+  #{{ sid }} .mkr__modal {
+    position: fixed; inset: 0; z-index: 1000; display: none; align-items: flex-start; justify-content: center;
+    background: var(--m-ov); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); overflow: auto; padding: 40px 16px;
+  }
+  #{{ sid }} .mkr__modal.is-open { display: flex; }
+  #{{ sid }} .mkr__sheet {
+    position: relative; width: min(980px, 100%); background: var(--m-bg); border-radius: 28px;
+    padding: 72px clamp(24px, 7vw, 76px) 64px; animation: mkrUp .45s cubic-bezier(.2,.7,.2,1);
+  }
+  @keyframes mkrUp { from { transform: translateY(40px); opacity: 0; } }
+  #{{ sid }} .mkr__close {
+    position: absolute; right: 20px; top: 20px; width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0;
+    background: var(--m-title); color: var(--m-bg); cursor: pointer; display: grid; place-items: center;
+  }
+  #{{ sid }} .mkr__close svg { width: 12px; height: 12px; }
+  #{{ sid }} .mkr__sheet .mkr__eb { color: var(--m-title); }
+  #{{ sid }} .mkr__sheet-h { margin: 0; color: var(--m-title); font-family: inherit; font-size: clamp(30px, 5vw, 48px); font-weight: 700; letter-spacing: -.03em; line-height: 1.08; }
+  #{{ sid }} .mkr__sheet-body {
+    margin-top: 28px; background: var(--m-box); border-radius: 24px; padding: clamp(24px, 4vw, 40px);
+    font-size: clamp(17px, 1.8vw, 21px); line-height: 1.45; color: var(--m-txt);
+  }
+  #{{ sid }} .mkr__sheet-body > :first-child { margin-top: 0; }
+  #{{ sid }} .mkr__sheet-body > :last-child { margin-bottom: 0; }
+  #{{ sid }} .mkr__sheet-body strong, #{{ sid }} .mkr__sheet-body b { color: var(--m-title); }
+  #{{ sid }} .mkr__sheet-img { display: block; width: 100%; height: auto; margin-top: 28px; border-radius: 24px; }
+
+  @media (min-width: 750px) {
+    #{{ sid }} .mkr-hide-d { display: none !important; }
+    {%- unless s.show_arrows_d %} #{{ sid }} .mkr__nav { display: none; }{% endunless %}
+    {%- unless s.show_plus_d %} #{{ sid }} .mkr__plus { display: none; }{% endunless %}
+    {%- unless s.show_link_d %} #{{ sid }} .mkr__link { display: none; }{% endunless %}
+  }
+  @media (max-width: 749px) {
+    #{{ sid }} .mkr-hide-m { display: none !important; }
+    #{{ sid }} .mkr__media img { object-position: var(--pos-m); }
+    #{{ sid }} .mkr__card::after { background: linear-gradient(var(--scrim-dir), rgba(0,0,0,var(--scrim-m)) 0%, rgba(0,0,0,0) var(--scrim-len)); }
+    #{{ sid }} .mkr__card[data-pos-m="top"] { --scrim-dir: 180deg; }
+    #{{ sid }} .mkr__card[data-pos-m="top"] .mkr__txt { top: 0; bottom: auto; padding: var(--txt-pad); }
+    #{{ sid }} .mkr__card[data-pos-m="bottom"] { --scrim-dir: 0deg; }
+    #{{ sid }} .mkr__card[data-pos-m="bottom"] .mkr__txt { top: auto; bottom: 0; padding: var(--txt-pad); padding-right: calc(var(--plus) + var(--plus-off) + 12px); }
+    #{{ sid }} .mkr__head { {% if s.link_below_m %}flex-direction: column; align-items: flex-start;{% endif %} }
+    {%- unless s.show_arrows_m %} #{{ sid }} .mkr__nav { display: none; }{% endunless %}
+    {%- unless s.show_plus_m %} #{{ sid }} .mkr__plus { display: none; }{% endunless %}
+    {%- unless s.show_link_m %} #{{ sid }} .mkr__link { display: none; }{% endunless %}
+    #{{ sid }} .mkr__t-d { display: none; }
+  }
+  @media (min-width: 750px) { #{{ sid }} .mkr__t-m { display: none; } }
+  @media (prefers-reduced-motion: reduce) { #{{ sid }} .mkr__card, #{{ sid }} .mkr__sheet { transition: none; animation: none; } }
+{%- endstyle -%}
+
+<section id="{{ sid }}" class="mkr" data-mkr>
+  {%- if s.title != blank or s.link_text != blank -%}
+  <div class="mkr__head">
+    {%- if s.title != blank -%}
+    <{{ s.title_tag }} class="mkr__title">
+      <span class="mkr__t-d">{{ s.title | newline_to_br }}</span><span class="mkr__t-m">{{ title_m | newline_to_br }}</span>
+    </{{ s.title_tag }}>
+    {%- endif -%}
+    {%- if s.link_text != blank -%}
+    <a class="mkr__link" href="{{ s.link_url | default: '#' }}"><span class="mkr__t-d">{{ s.link_text }}</span><span class="mkr__t-m">{{ link_text_m }}</span></a>
+    {%- endif -%}
+  </div>
+  {%- endif -%}
+
+  <ul class="mkr__track" role="list" aria-label="{{ s.title | strip_newlines | escape }}" tabindex="0">
+    {%- for block in section.blocks -%}
+      {%- liquid
+        assign b = block.settings
+        assign eb_m = b.eyebrow_m | default: b.eyebrow
+        assign h_m = b.heading_m | default: b.heading
+        assign img_m = b.image_m | default: b.image
+        assign has_more = false
+        if b.more_text != blank or b.more_image != blank
+          assign has_more = true
+        endif
+        assign scrim_d = b.scrim_d | divided_by: 100.0
+        assign scrim_m = b.scrim_m | divided_by: 100.0
+      -%}
+      <li class="mkr__card{% unless b.show_d %} mkr-hide-d{% endunless %}{% unless b.show_m %} mkr-hide-m{% endunless %}"
+        data-pos-d="{{ b.text_pos_d }}" data-pos-m="{{ b.text_pos_m }}"
+        style="--c-bg: {{ b.bg_color }}; --c-fg: {{ b.text_color }}; --p-bg: {{ b.plus_bg }}; --p-ic: {{ b.plus_icon }}; --scrim-d: {{ scrim_d }}; --scrim-m: {{ scrim_m }}; --scrim-len: {{ b.scrim_len }}%; --pos-d: {{ b.img_pos_d }}; --pos-m: {{ b.img_pos_m }};"
+        {{ block.shopify_attributes }}>
+        <div class="mkr__media">
+          {%- if b.image != blank -%}
+            <picture>
+              {%- if b.image_m != blank -%}
+              <source media="(max-width: 749px)" srcset="{{ img_m | image_url: width: 600 }} 600w, {{ img_m | image_url: width: 900 }} 900w, {{ img_m | image_url: width: 1200 }} 1200w" sizes="85vw">
+              {%- endif -%}
+              <img src="{{ b.image | image_url: width: 900 }}"
+                srcset="{{ b.image | image_url: width: 500 }} 500w, {{ b.image | image_url: width: 800 }} 800w, {{ b.image | image_url: width: 1100 }} 1100w, {{ b.image | image_url: width: 1500 }} 1500w"
+                sizes="(max-width: 749px) 85vw, {{ s.card_w_d }}px" width="{{ b.image.width }}" height="{{ b.image.height }}"
+                alt="{{ b.image.alt | default: b.heading | escape }}" loading="{% if forloop.index < 4 %}eager{% else %}lazy{% endif %}">
+            </picture>
+          {%- elsif b.image_m != blank -%}
+            <img src="{{ b.image_m | image_url: width: 900 }}" alt="{{ b.image_m.alt | default: b.heading | escape }}" loading="lazy">
+          {%- else -%}
+            {{ 'lifestyle-1' | placeholder_svg_tag }}
+          {%- endif -%}
+        </div>
+        {%- if b.link != blank -%}<a class="mkr__cardlink" href="{{ b.link }}" aria-label="{{ b.heading | escape }}"></a>{%- endif -%}
+        <div class="mkr__txt">
+          {%- if b.eyebrow != blank or eb_m != blank -%}
+          <p class="mkr__eb"><span class="mkr__t-d">{{ b.eyebrow }}</span><span class="mkr__t-m">{{ eb_m }}</span></p>
+          {%- endif -%}
+          <h3 class="mkr__h"><span class="mkr__t-d">{{ b.heading | newline_to_br }}</span><span class="mkr__t-m">{{ h_m | newline_to_br }}</span></h3>
+        </div>
+        {%- if b.show_plus and has_more -%}
+        <button type="button" class="mkr__plus" data-mkr-open="{{ block.id }}" aria-label="{{ s.plus_aria | escape }}: {{ b.heading | escape }}">
+          <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <template data-mkr-tpl="{{ block.id }}">
+          {%- if b.eyebrow != blank -%}<p class="mkr__eb">{{ b.eyebrow }}</p>{%- endif -%}
+          <h3 class="mkr__sheet-h">{{ b.more_title | default: b.heading | newline_to_br }}</h3>
+          {%- if b.more_text != blank -%}<div class="mkr__sheet-body">{{ b.more_text }}</div>{%- endif -%}
+          {%- if b.more_image != blank -%}
+            {{ b.more_image | image_url: width: 1600 | image_tag: class: 'mkr__sheet-img', loading: 'lazy', sizes: '(max-width: 1000px) 100vw, 980px', widths: '600,900,1200,1600' }}
+          {%- endif -%}
+        </template>
+        {%- endif -%}
+      </li>
+    {%- endfor -%}
+  </ul>
+
+  <div class="mkr__nav">
+    <button type="button" class="mkr__btn" data-dir="-1" aria-label="{{ s.prev_aria | escape }}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2 4 7l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="mkr__btn" data-dir="1" aria-label="{{ s.next_aria | escape }}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="m5 2 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+
+  <div class="mkr__modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="mkr__sheet">
+      <button type="button" class="mkr__close" aria-label="{{ s.close_aria | escape }}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1 1 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <div class="mkr__sheet-content"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+  (function () {
+    function init(root) {
+      if (!root || root.dataset.mkrReady) return;
+      root.dataset.mkrReady = '1';
+      var track = root.querySelector('.mkr__track');
+      var btns = root.querySelectorAll('.mkr__btn');
+      function visibleCard() {
+        var cards = track.querySelectorAll('.mkr__card');
+        for (var i = 0; i < cards.length; i++) { if (cards[i].offsetWidth) return cards[i]; }
+      }
+      function upd() {
+        var max = track.scrollWidth - track.clientWidth - 2;
+        if (btns[0]) btns[0].disabled = track.scrollLeft <= 2;
+        if (btns[1]) btns[1].disabled = track.scrollLeft >= max;
+      }
+      btns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          var c = visibleCard(); if (!c) return;
+          var gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+          track.scrollBy({ left: (c.offsetWidth + gap) * +b.dataset.dir, behavior: 'smooth' });
+        });
+      });
+      track.addEventListener('scroll', upd, { passive: true });
+      window.addEventListener('resize', upd);
+      upd();
+
+      var modal = root.querySelector('.mkr__modal');
+      var content = modal.querySelector('.mkr__sheet-content');
+      var lastBtn = null;
+      function close() {
+        modal.classList.remove('is-open'); modal.setAttribute('aria-hidden', 'true');
+        document.documentElement.style.overflow = '';
+        if (lastBtn) lastBtn.focus();
+      }
+      root.querySelectorAll('[data-mkr-open]').forEach(function (p) {
+        p.addEventListener('click', function () {
+          var tpl = root.querySelector('template[data-mkr-tpl="' + p.dataset.mkrOpen + '"]');
+          if (!tpl) return;
+          lastBtn = p;
+          content.innerHTML = ''; content.appendChild(tpl.content.cloneNode(true));
+          modal.classList.add('is-open'); modal.setAttribute('aria-hidden', 'false');
+          document.documentElement.style.overflow = 'hidden';
+          modal.querySelector('.mkr__close').focus();
+        });
+      });
+      modal.addEventListener('click', function (e) { if (e.target === modal || e.target.closest('.mkr__close')) close(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modal.classList.contains('is-open')) close(); });
+    }
+    function all() { document.querySelectorAll('[data-mkr]').forEach(init); }
+    if (document.readyState !== 'loading') all(); else document.addEventListener('DOMContentLoaded', all);
+    document.addEventListener('shopify:section:load', function (e) { init(e.target.querySelector('[data-mkr]')); });
+    document.addEventListener('shopify:block:select', function (e) {
+      var card = e.target.closest && e.target.closest('.mkr__card');
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "mela Karten-Galerie",
+  "tag": "div",
+  "class": "mela-karten",
+  "max_blocks": 16,
+  "settings": [
+    { "type": "header", "content": "Texte (PC)" },
+    { "type": "textarea", "id": "title", "label": "Überschrift", "default": "Lerne mela kennen." },
+    { "type": "select", "id": "title_tag", "label": "Überschrift-Tag (SEO)", "options": [
+      { "value": "h2", "label": "H2" }, { "value": "h3", "label": "H3" }, { "value": "p", "label": "Absatz" }
+    ], "default": "h2" },
+    { "type": "text", "id": "link_text", "label": "Link-Text neben der Überschrift (leer = ausgeblendet)", "default": "Alle Brillen ansehen ›" },
+    { "type": "url", "id": "link_url", "label": "Link-Ziel" },
+
+    { "type": "header", "content": "Texte (Mobil)", "info": "Leer lassen = Text von PC wird verwendet." },
+    { "type": "textarea", "id": "title_m", "label": "Überschrift (Mobil)" },
+    { "type": "text", "id": "link_text_m", "label": "Link-Text (Mobil)" },
+
+    { "type": "header", "content": "Ein- / Ausblenden" },
+    { "type": "checkbox", "id": "show_plus_d", "label": "„+“-Buttons auf PC anzeigen", "default": true },
+    { "type": "checkbox", "id": "show_plus_m", "label": "„+“-Buttons auf Mobil anzeigen", "default": true },
+    { "type": "checkbox", "id": "show_arrows_d", "label": "Pfeile auf PC anzeigen", "default": true },
+    { "type": "checkbox", "id": "show_arrows_m", "label": "Pfeile auf Mobil anzeigen", "default": true },
+    { "type": "checkbox", "id": "show_link_d", "label": "Link auf PC anzeigen", "default": true },
+    { "type": "checkbox", "id": "show_link_m", "label": "Link auf Mobil anzeigen", "default": true },
+    { "type": "checkbox", "id": "link_below_m", "label": "Mobil: Link unter der Überschrift", "default": true },
+    { "type": "checkbox", "id": "hover_zoom", "label": "Leichter Zoom beim Überfahren (PC)", "default": true },
+    { "type": "checkbox", "id": "shadow", "label": "Leichter Schatten unter den Karten", "default": true },
+
+    { "type": "header", "content": "Abstände & Breite (PC)" },
+    { "type": "range", "id": "pad_top_d", "label": "Abstand oben", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 96 },
+    { "type": "range", "id": "pad_bot_d", "label": "Abstand unten", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 80 },
+    { "type": "range", "id": "side_d", "label": "Mindest-Rand links/rechts", "min": 0, "max": 120, "step": 2, "unit": "px", "default": 22 },
+    { "type": "range", "id": "max_w_d", "label": "Inhaltsbreite (Ausrichtung)", "min": 800, "max": 1800, "step": 20, "unit": "px", "default": 1180 },
+    { "type": "range", "id": "head_gap_d", "label": "Abstand Überschrift → Karten", "min": 0, "max": 100, "step": 2, "unit": "px", "default": 40 },
+
+    { "type": "header", "content": "Abstände (Mobil)" },
+    { "type": "range", "id": "pad_top_m", "label": "Abstand oben", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 },
+    { "type": "range", "id": "pad_bot_m", "label": "Abstand unten", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 },
+    { "type": "range", "id": "side_m", "label": "Rand links/rechts", "min": 0, "max": 40, "step": 1, "unit": "px", "default": 22 },
+    { "type": "range", "id": "head_gap_m", "label": "Abstand Überschrift → Karten", "min": 0, "max": 80, "step": 2, "unit": "px", "default": 26 },
+
+    { "type": "header", "content": "Überschrift (PC)" },
+    { "type": "range", "id": "title_fs_d", "label": "Schriftgröße", "min": 20, "max": 100, "step": 1, "unit": "px", "default": 56 },
+    { "type": "range", "id": "title_lh_d", "label": "Zeilenhöhe (%)", "min": 80, "max": 160, "step": 1, "default": 107 },
+    { "type": "range", "id": "title_ls_d", "label": "Buchstabenabstand (1/100 em)", "min": -10, "max": 10, "step": 1, "default": -3 },
+    { "type": "range", "id": "link_fs_d", "label": "Link Schriftgröße", "min": 12, "max": 28, "step": 1, "unit": "px", "default": 17 },
+    { "type": "select", "id": "title_weight", "label": "Schriftstärke (PC + Mobil)", "options": [
+      { "value": "500", "label": "Medium" }, { "value": "600", "label": "Semibold" }, { "value": "700", "label": "Bold" }, { "value": "800", "label": "Extrabold" }
+    ], "default": "700" },
+
+    { "type": "header", "content": "Überschrift (Mobil)" },
+    { "type": "range", "id": "title_fs_m", "label": "Schriftgröße", "min": 16, "max": 64, "step": 1, "unit": "px", "default": 32 },
+    { "type": "range", "id": "title_lh_m", "label": "Zeilenhöhe (%)", "min": 80, "max": 160, "step": 1, "default": 110 },
+    { "type": "range", "id": "title_ls_m", "label": "Buchstabenabstand (1/100 em)", "min": -10, "max": 10, "step": 1, "default": -2 },
+    { "type": "range", "id": "link_fs_m", "label": "Link Schriftgröße", "min": 12, "max": 24, "step": 1, "unit": "px", "default": 17 },
+
+    { "type": "header", "content": "Karten (PC)" },
+    { "type": "range", "id": "card_w_d", "label": "Kartenbreite", "min": 220, "max": 720, "step": 5, "unit": "px", "default": 370 },
+    { "type": "range", "id": "card_h_d", "label": "Kartenhöhe", "min": 300, "max": 900, "step": 10, "unit": "px", "default": 680 },
+    { "type": "range", "id": "card_r_d", "label": "Ecken-Rundung", "min": 0, "max": 60, "step": 1, "unit": "px", "default": 28 },
+    { "type": "range", "id": "card_gap_d", "label": "Abstand zwischen Karten", "min": 0, "max": 60, "step": 1, "unit": "px", "default": 20 },
+    { "type": "range", "id": "txt_pad_d", "label": "Text-Innenabstand", "min": 10, "max": 60, "step": 1, "unit": "px", "default": 32 },
+    { "type": "range", "id": "eyebrow_fs_d", "label": "Kleine Zeile Schriftgröße", "min": 10, "max": 24, "step": 1, "unit": "px", "default": 14 },
+    { "type": "range", "id": "h_fs_d", "label": "Karten-Titel Schriftgröße", "min": 14, "max": 56, "step": 1, "unit": "px", "default": 28 },
+    { "type": "range", "id": "h_lh_d", "label": "Karten-Titel Zeilenhöhe (%)", "min": 90, "max": 150, "step": 1, "default": 114 },
+    { "type": "range", "id": "h_max_d", "label": "Karten-Titel max. Breite (%)", "min": 40, "max": 100, "step": 5, "unit": "%", "default": 100 },
+    { "type": "range", "id": "plus_size_d", "label": "„+“-Button Größe", "min": 24, "max": 60, "step": 1, "unit": "px", "default": 36 },
+    { "type": "range", "id": "plus_off_d", "label": "„+“-Button Abstand vom Rand", "min": 8, "max": 40, "step": 1, "unit": "px", "default": 20 },
+    { "type": "range", "id": "arrow_size_d", "label": "Pfeil-Buttons Größe", "min": 24, "max": 64, "step": 1, "unit": "px", "default": 36 },
+    { "type": "range", "id": "arrow_gap_d", "label": "Abstand zwischen Pfeilen", "min": 4, "max": 40, "step": 1, "unit": "px", "default": 14 },
+
+    { "type": "header", "content": "Karten (Mobil)" },
+    { "type": "range", "id": "card_w_m", "label": "Kartenbreite (% der Bildschirmbreite)", "min": 50, "max": 95, "step": 1, "unit": "%", "default": 80 },
+    { "type": "range", "id": "card_max_m", "label": "Kartenbreite maximal", "min": 240, "max": 600, "step": 10, "unit": "px", "default": 340 },
+    { "type": "range", "id": "card_h_m", "label": "Kartenhöhe", "min": 260, "max": 760, "step": 10, "unit": "px", "default": 520 },
+    { "type": "range", "id": "card_r_m", "label": "Ecken-Rundung", "min": 0, "max": 48, "step": 1, "unit": "px", "default": 24 },
+    { "type": "range", "id": "card_gap_m", "label": "Abstand zwischen Karten", "min": 0, "max": 40, "step": 1, "unit": "px", "default": 14 },
+    { "type": "range", "id": "txt_pad_m", "label": "Text-Innenabstand", "min": 10, "max": 48, "step": 1, "unit": "px", "default": 26 },
+    { "type": "range", "id": "eyebrow_fs_m", "label": "Kleine Zeile Schriftgröße", "min": 10, "max": 22, "step": 1, "unit": "px", "default": 14 },
+    { "type": "range", "id": "h_fs_m", "label": "Karten-Titel Schriftgröße", "min": 14, "max": 44, "step": 1, "unit": "px", "default": 24 },
+    { "type": "range", "id": "h_lh_m", "label": "Karten-Titel Zeilenhöhe (%)", "min": 90, "max": 150, "step": 1, "default": 116 },
+    { "type": "range", "id": "h_max_m", "label": "Karten-Titel max. Breite (%)", "min": 40, "max": 100, "step": 5, "unit": "%", "default": 100 },
+    { "type": "range", "id": "plus_size_m", "label": "„+“-Button Größe", "min": 24, "max": 56, "step": 1, "unit": "px", "default": 36 },
+    { "type": "range", "id": "plus_off_m", "label": "„+“-Button Abstand vom Rand", "min": 8, "max": 36, "step": 1, "unit": "px", "default": 18 },
+    { "type": "range", "id": "arrow_size_m", "label": "Pfeil-Buttons Größe", "min": 24, "max": 56, "step": 1, "unit": "px", "default": 36 },
+    { "type": "range", "id": "arrow_gap_m", "label": "Abstand zwischen Pfeilen", "min": 4, "max": 32, "step": 1, "unit": "px", "default": 14 },
+
+    { "type": "header", "content": "Schriftstärken (PC + Mobil)" },
+    { "type": "select", "id": "eyebrow_weight", "label": "Kleine Zeile", "options": [
+      { "value": "400", "label": "Regular" }, { "value": "500", "label": "Medium" }, { "value": "600", "label": "Semibold" }, { "value": "700", "label": "Bold" }
+    ], "default": "600" },
+    { "type": "select", "id": "h_weight", "label": "Karten-Titel", "options": [
+      { "value": "500", "label": "Medium" }, { "value": "600", "label": "Semibold" }, { "value": "700", "label": "Bold" }, { "value": "800", "label": "Extrabold" }
+    ], "default": "700" },
+
+    { "type": "header", "content": "Farben" },
+    { "type": "color", "id": "c_bg", "label": "Hintergrund", "default": "#ffffff" },
+    { "type": "color", "id": "c_title", "label": "Überschrift", "default": "#1d1d1f" },
+    { "type": "color", "id": "c_link", "label": "Link", "default": "#0066cc" },
+    { "type": "color", "id": "c_arrow_bg", "label": "Pfeil-Buttons Hintergrund", "default": "#e8e8ed" },
+    { "type": "color", "id": "c_arrow_icon", "label": "Pfeil-Buttons Symbol", "default": "#1d1d1f" },
+    { "type": "color", "id": "c_modal_bg", "label": "Fenster Hintergrund", "default": "#ffffff" },
+    { "type": "color", "id": "c_modal_title", "label": "Fenster Titel", "default": "#1d1d1f" },
+    { "type": "color", "id": "c_modal_box", "label": "Fenster Textbox", "default": "#f5f5f7" },
+    { "type": "color", "id": "c_modal_text", "label": "Fenster Text", "default": "#6e6e73" },
+    { "type": "color", "id": "c_modal_overlay", "label": "Fenster Abdunklung Farbe", "default": "#000000" },
+    { "type": "range", "id": "modal_overlay_o", "label": "Fenster Abdunklung Stärke", "min": 0, "max": 90, "step": 5, "unit": "%", "default": 45 },
+
+    { "type": "header", "content": "Schrift" },
+    { "type": "checkbox", "id": "use_theme_font", "label": "Schrift vom Theme verwenden", "default": false },
+    { "type": "text", "id": "font_file", "label": "Schriftdatei (Content → Files)", "default": "mela-MonaSansVF.woff2" },
+
+    { "type": "header", "content": "Barrierefreiheit" },
+    { "type": "text", "id": "plus_aria", "label": "„+“-Button Beschriftung", "default": "Mehr erfahren" },
+    { "type": "text", "id": "prev_aria", "label": "Pfeil zurück", "default": "Zurück" },
+    { "type": "text", "id": "next_aria", "label": "Pfeil weiter", "default": "Weiter" },
+    { "type": "text", "id": "close_aria", "label": "Fenster schließen", "default": "Schließen" }
+  ],
+  "blocks": [
+    {
+      "type": "card",
+      "name": "Karte",
+      "settings": [
+        { "type": "header", "content": "Bild" },
+        { "type": "image_picker", "id": "image", "label": "Bild (PC)", "info": "Hochformat, z. B. 1200 × 2200 px." },
+        { "type": "image_picker", "id": "image_m", "label": "Bild (Mobil)", "info": "Leer = PC-Bild." },
+        { "type": "select", "id": "img_pos_d", "label": "Bildausschnitt (PC)", "options": [
+          { "value": "center", "label": "Mitte" }, { "value": "top", "label": "Oben" }, { "value": "bottom", "label": "Unten" },
+          { "value": "left", "label": "Links" }, { "value": "right", "label": "Rechts" }
+        ], "default": "center" },
+        { "type": "select", "id": "img_pos_m", "label": "Bildausschnitt (Mobil)", "options": [
+          { "value": "center", "label": "Mitte" }, { "value": "top", "label": "Oben" }, { "value": "bottom", "label": "Unten" },
+          { "value": "left", "label": "Links" }, { "value": "right", "label": "Rechts" }
+        ], "default": "center" },
+        { "type": "color", "id": "bg_color", "label": "Hintergrundfarbe (sichtbar ohne Bild / beim Laden)", "default": "#1d1d1f" },
+
+        { "type": "header", "content": "Text (PC)" },
+        { "type": "text", "id": "eyebrow", "label": "Kleine Zeile", "default": "Night Series" },
+        { "type": "textarea", "id": "heading", "label": "Titel", "default": "Rotes Glas für die Stunden vor dem Schlaf." },
+        { "type": "header", "content": "Text (Mobil)", "info": "Leer = PC-Text." },
+        { "type": "text", "id": "eyebrow_m", "label": "Kleine Zeile (Mobil)" },
+        { "type": "textarea", "id": "heading_m", "label": "Titel (Mobil)" },
+
+        { "type": "header", "content": "Text-Darstellung" },
+        { "type": "select", "id": "text_pos_d", "label": "Text-Position (PC)", "options": [
+          { "value": "top", "label": "Oben" }, { "value": "bottom", "label": "Unten" }
+        ], "default": "top" },
+        { "type": "select", "id": "text_pos_m", "label": "Text-Position (Mobil)", "options": [
+          { "value": "top", "label": "Oben" }, { "value": "bottom", "label": "Unten" }
+        ], "default": "top" },
+        { "type": "color", "id": "text_color", "label": "Textfarbe", "default": "#ffffff" },
+        { "type": "range", "id": "scrim_d", "label": "Abdunklung hinter dem Text (PC)", "min": 0, "max": 80, "step": 5, "unit": "%", "default": 40 },
+        { "type": "range", "id": "scrim_m", "label": "Abdunklung hinter dem Text (Mobil)", "min": 0, "max": 80, "step": 5, "unit": "%", "default": 40 },
+        { "type": "range", "id": "scrim_len", "label": "Abdunklung Länge", "min": 10, "max": 100, "step": 5, "unit": "%", "default": 40 },
+
+        { "type": "header", "content": "„+“-Button & Fenster" },
+        { "type": "checkbox", "id": "show_plus", "label": "„+“-Button auf dieser Karte anzeigen", "default": true, "info": "Erscheint nur, wenn unten Text oder Bild für das Fenster eingetragen ist." },
+        { "type": "color", "id": "plus_bg", "label": "„+“-Button Hintergrund", "default": "#ffffff" },
+        { "type": "color", "id": "plus_icon", "label": "„+“-Button Symbol", "default": "#1d1d1f" },
+        { "type": "textarea", "id": "more_title", "label": "Fenster Titel (leer = Karten-Titel)" },
+        { "type": "richtext", "id": "more_text", "label": "Fenster Text" },
+        { "type": "image_picker", "id": "more_image", "label": "Fenster Bild (optional)" },
+
+        { "type": "header", "content": "Link & Sichtbarkeit" },
+        { "type": "url", "id": "link", "label": "Ganze Karte verlinken (optional)" },
+        { "type": "checkbox", "id": "show_d", "label": "Auf PC anzeigen", "default": true },
+        { "type": "checkbox", "id": "show_m", "label": "Auf Mobil anzeigen", "default": true }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "mela Karten-Galerie",
+      "blocks": [
+        { "type": "card", "settings": { "eyebrow": "Night Series", "heading": "Rotes Glas für die Stunden vor dem Schlaf.", "bg_color": "#2a0505", "more_text": "<p><strong>Für den Abend.</strong> Die roten Linsen der Night Series filtern 98 % des blauen Lichts. Trag sie in den Stunden vor dem Schlafengehen, wenn Handy, Laptop und Fernseher noch an sind.</p>" } },
+        { "type": "card", "settings": { "eyebrow": "Day Series", "heading": "Gelb getönt für lange Tage am Bildschirm.", "bg_color": "#6b4d12", "more_text": "<p><strong>Für den Tag.</strong> Die gelb getönten Linsen der Day Series filtern 39 % des blauen Lichts und machen jedes Display angenehmer für die Augen.</p>" } },
+        { "type": "card", "settings": { "eyebrow": "Blaulichtfilter", "heading": "Bis zu 98 % weniger Blaulicht am Abend.", "bg_color": "#0f1d45", "text_pos_d": "bottom", "text_pos_m": "bottom", "more_text": "<p><strong>So funktioniert der Filter.</strong> Blaues Licht liegt am kurzwelligen Ende des Spektrums. Unsere Linsen blocken genau diesen Teil, der Rest des Lichts kommt durch.</p>" } },
+        { "type": "card", "settings": { "eyebrow": "Material", "heading": "Leichte Polycarbonat-Linsen. 100 % UV-Schutz.", "bg_color": "#2b2b2e", "more_text": "<p><strong>Leicht und robust.</strong> Polycarbonat-Linsen sind bruchfest und leicht, dazu 100 % UV-Schutz.</p>" } },
+        { "type": "card", "settings": { "eyebrow": "Sorglos bestellen", "heading": "Gratis Versand ab 100 €. 30 Tage Geld zurück.", "bg_color": "#2f3d33", "text_pos_d": "bottom", "text_pos_m": "bottom", "more_text": "<p><strong>Ohne Risiko.</strong> Gratis Versand ab 100 €. Passt die Brille nicht, hast du 30 Tage Zeit für die Rückgabe.</p>" } }
+      ]
+    }
+  ]
+}
+{% endschema %}
